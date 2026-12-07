@@ -1,0 +1,487 @@
+{
+  "name": "Telegram workflow",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "lead-notification",
+        "authentication": "headerAuth",
+        "responseMode": "responseNode",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2.1,
+      "position": [
+        0,
+        64
+      ],
+      "id": "0f9877da-19c8-47ce-a099-ff923ae4020d",
+      "name": "Webhook",
+      "webhookId": "0933f2c1-3ae7-4c2d-a3cf-cb17beb08edf",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "vw1E3Nez19hitKGI",
+          "name": "Header Auth account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "assignments": {
+          "assignments": [
+            {
+              "id": "fe6b608d-f6cf-4202-ae9d-664262fbaeb7",
+              "name": "email",
+              "value": "={{ ($json.body.email ?? '').toString().trim().toLowerCase() }}",
+              "type": "string"
+            },
+            {
+              "id": "367ded96-7c0a-4f66-84ef-7a2603e7f28a",
+              "name": "name",
+              "value": "={{ ($json.body.name ?? '').toString().trim() }}",
+              "type": "string"
+            },
+            {
+              "id": "94214d65-ef35-4deb-b857-e6f8b0a3bb76",
+              "name": "budget",
+              "value": "={{ $json.body.budget }}",
+              "type": "number"
+            },
+            {
+              "id": "05ced9b9-f7da-4cd7-9fdb-3dc861101019",
+              "name": "source",
+              "value": "={{ $json.body.source }}",
+              "type": "string"
+            },
+            {
+              "id": "537c23e1-fa07-48ec-a40e-4adb3ae61946",
+              "name": "priority",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "a6f7f9a0-4f23-48dc-b977-c54ba9a0e59f",
+              "name": "service",
+              "value": "",
+              "type": "string"
+            },
+            {
+              "id": "f8ff6410-f1ee-499b-a196-54b2da583bbb",
+              "name": "received_at",
+              "value": "",
+              "type": "string"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.set",
+      "typeVersion": 3.5,
+      "position": [
+        208,
+        64
+      ],
+      "id": "b15c8f7c-5a44-48d6-93ae-ad5d7a5c779d",
+      "name": "Edit Fields"
+    },
+    {
+      "parameters": {
+        "chatId": "YOUR_TELEGRAM_CHAT_ID",
+        "text": "=🚀 NEW LEAD RECEIVED!\n\n👤 Name: {{ $json.body.name }}\n📧 Email: {{ $json.body.email }}\n\n🛠 Service: {{ $json.body.service }}\n💰 Budget: ${{ $json.body.budget }}\n📍 Source: {{ $json.body.source }}",
+        "replyMarkup": "=",
+        "forceReply": {},
+        "replyKeyboardOptions": {},
+        "replyKeyboardRemove": {},
+        "additionalFields": {
+          "appendAttribution": false
+        }
+      },
+      "type": "n8n-nodes-base.telegram",
+      "typeVersion": 1.2,
+      "position": [
+        1488,
+        -160
+      ],
+      "id": "4369d4cf-68a5-420b-b1c0-cee5353905db",
+      "name": "Send a text message",
+      "webhookId": "3cab135a-02ad-42a0-9661-b384b5b7ce76",
+      "retryOnFail": true,
+      "credentials": {
+        "telegramApi": {
+          "id": "gh6EqyK1vntpoF82",
+          "name": "Telegram account"
+        }
+      },
+      "onError": "continueErrorOutput"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict",
+            "version": 3
+          },
+          "conditions": [
+            {
+              "id": "f2bff6bb-135d-4d04-9f62-64f3a96fdd25",
+              "leftValue": "={{ ($json.email ?? '').isEmail() }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            },
+            {
+              "id": "16ab4478-35df-4cd5-8edb-5b6be476eeb6",
+              "leftValue": "={{ $json.name }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.3,
+      "position": [
+        784,
+        128
+      ],
+      "id": "a3627022-a947-4d64-8e55-c732ce3aedfd",
+      "name": "If"
+    },
+    {
+      "parameters": {
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1792,
+        -160
+      ],
+      "id": "24251a37-d509-4206-90c7-828165b1c828",
+      "name": "Respond 502 - Delivery Failed"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": false,\n  \"message\": \"Invalid lead: name and email are required\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        960,
+        400
+      ],
+      "id": "dd5fff5f-e914-49a6-9b60-add32f98d247",
+      "name": "Respond 400 -  Invalid"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": true,\n  \"message\": \"Lead received successfully\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1712,
+        -304
+      ],
+      "id": "45e304e2-e36a-44d2-97b4-90ba859a6d34",
+      "name": "Respond 200 - Success"
+    },
+    {
+      "parameters": {
+        "respondWith": "json",
+        "responseBody": "{\n  \"success\": false,\n  \"message\": \"Invalid lead: name and email are required\"\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.respondToWebhook",
+      "typeVersion": 1.5,
+      "position": [
+        1328,
+        128
+      ],
+      "id": "859508bc-5dd1-4c46-9670-c801e3bf9e43",
+      "name": "Respond 409 - Duplicate Lead"
+    },
+    {
+      "parameters": {
+        "operation": "rowNotExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "7jqFoPwUOMXTekaX",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "/projects/WPb14veQTXgGUrKl/datatables/7jqFoPwUOMXTekaX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        976,
+        -80
+      ],
+      "id": "d6cc0b61-7417-4055-968d-d918df1be4ee",
+      "name": "Check: New Lead"
+    },
+    {
+      "parameters": {
+        "operation": "rowExists",
+        "dataTableId": {
+          "__rl": true,
+          "value": "7jqFoPwUOMXTekaX",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "/projects/WPb14veQTXgGUrKl/datatables/7jqFoPwUOMXTekaX"
+        },
+        "filters": {
+          "conditions": [
+            {
+              "keyName": "email",
+              "keyValue": "={{ $json.email }}"
+            }
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1088,
+        112
+      ],
+      "id": "a3a9ebf1-3995-45cb-8ae6-b47d4172a1b9",
+      "name": "Check: Duplicate Lead"
+    },
+    {
+      "parameters": {
+        "dataTableId": {
+          "__rl": true,
+          "value": "7jqFoPwUOMXTekaX",
+          "mode": "list",
+          "cachedResultName": "leads",
+          "cachedResultUrl": "/projects/WPb14veQTXgGUrKl/datatables/7jqFoPwUOMXTekaX"
+        },
+        "columns": {
+          "mappingMode": "autoMapInputData",
+          "value": {},
+          "matchingColumns": [],
+          "schema": [
+            {
+              "id": "name",
+              "displayName": "name",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "source",
+              "displayName": "source",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "email",
+              "displayName": "email",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "priority",
+              "displayName": "priority",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "service",
+              "displayName": "service",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "budget",
+              "displayName": "budget",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "number",
+              "readOnly": false,
+              "removed": false
+            },
+            {
+              "id": "received_at",
+              "displayName": "received_at",
+              "required": false,
+              "defaultMatch": false,
+              "display": true,
+              "type": "string",
+              "readOnly": false,
+              "removed": false
+            }
+          ],
+          "attemptToConvertTypes": false,
+          "convertFieldsToString": false
+        },
+        "options": {}
+      },
+      "type": "n8n-nodes-base.dataTable",
+      "typeVersion": 1.1,
+      "position": [
+        1200,
+        -80
+      ],
+      "id": "91138f17-5fd0-4a54-8f25-51a915d149e9",
+      "name": "Save Lead"
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "Webhook": {
+      "main": [
+        [
+          {
+            "node": "Edit Fields",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Edit Fields": {
+      "main": [
+        [
+          {
+            "node": "If",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Send a text message": {
+      "main": [
+        [
+          {
+            "node": "Respond 200 - Success",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 502 - Delivery Failed",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "If": {
+      "main": [
+        [
+          {
+            "node": "Check: Duplicate Lead",
+            "type": "main",
+            "index": 0
+          },
+          {
+            "node": "Check: New Lead",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Respond 400 -  Invalid",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check: New Lead": {
+      "main": [
+        [
+          {
+            "node": "Save Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Check: Duplicate Lead": {
+      "main": [
+        [
+          {
+            "node": "Respond 409 - Duplicate Lead",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Save Lead": {
+      "main": [
+        [
+          {
+            "node": "Send a text message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": true,
+  "settings": {
+    "executionOrder": "v1",
+    "binaryMode": "separate"
+  },
+  "versionId": "b75fddc8-ff0c-48aa-8a5c-7094d7346abb",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "51a4db5ccf3a88d7b0da6c31a160abd5b0d280579981d6bc39707c5adfe60ba3"
+  },
+  "nodeGroups": [],
+  "id": "hMw8dE71ufsH087M",
+  "tags": []
+}
